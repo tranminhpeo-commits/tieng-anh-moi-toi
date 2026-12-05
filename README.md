@@ -4,4 +4,4 @@ Web học tiếng Anh pháp chế và ngân hàng: 28 buổi, mỗi tối khoả
 
 Mở tại: https://tranminhpeo-commits.github.io/tieng-anh-moi-toi/
 
-Trên iPhone: mở link bằng Safari, bấm nút Chia sẻ, chọn "Thêm vào MH chính". Lần đầu bấm nút ghi âm thì chọn "Cho phép" dùng micro.
+Trên iPhone: mở link bằng Safari, làm theo màn hình "Cài đặt một lần" (bật lịch nhắc, đưa web ra màn hình chính).

@@ -52,6 +52,7 @@
     setTimeout(function () { t.remove(); }, 2600);
   }
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var STANDALONE = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   // ---------- dữ liệu khoá học ----------
@@ -65,7 +66,7 @@
 
   // ---------- lưu tiến độ ----------
   var KEY = 'tieng-anh-moi-toi-v1', S;
-  function fresh() { return { name: '', addr: 'mẹ', remind: '20:30', level: 1, speed: 0.85, iosScore: false, start: null, done: {}, days: {}, cur: null, best: 0 }; }
+  function fresh() { return { name: '', addr: 'mẹ', remind: '20:30', remind2: true, remindSet: false, skipInstall: false, level: 1, speed: 0.85, iosScore: false, start: null, done: {}, days: {}, cur: null, best: 0 }; }
   function load() {
     try { var raw = localStorage.getItem(KEY); if (raw) { S = Object.assign(fresh(), JSON.parse(raw)); return; } } catch (e) { }
     S = fresh();
@@ -289,6 +290,7 @@
   function go(v) { view = v; try { history.replaceState(null, '', '#' + v); } catch (e) { } render(); window.scrollTo(0, 0); }
   function render() {
     stopAudio();
+    if (needSetup() && !S.start) return renderSetup();
     if (!S.start) { tabs.hidden = true; return renderWelcome(); }
     tabs.hidden = false; tabs.innerHTML = '';
     TABS.forEach(function (t) {
@@ -319,13 +321,77 @@
   }
   var TIMES = ['19:30', '20:00', '20:30', '21:00', '21:30', '22:00'];
   function timeSelect() {
-    var s = h('select', { id: 'f-time', onchange: function () { S.remind = this.value; save(); } });
+    var s = h('select', { id: 'f-time', onchange: function () { S.remind = this.value; save(); carry(); var hn = document.getElementById('r2hint'); if (hn) hn.textContent = remindHint(); } });
     TIMES.forEach(function (t) { s.appendChild(h('option', { value: t, selected: S.remind === t }, t.replace(':', ' giờ '))); });
     return s;
   }
-  function icsLink(cls) {
+  var SLUG = { 'mẹ': 'me', 'chị': 'chi', 'cô': 'co' };
+  function icsHref() { return 'nhac-' + SLUG[S.addr] + '-' + S.remind.replace(':', '') + (S.remind2 ? '-2' : '') + '.ics'; }
+  function plus45(t) { var p = t.split(':'), m = +p[0] * 60 + +p[1] + 45; return Math.floor(m / 60) + ':' + pad(m % 60); }
+  function remindText() { return S.remind + (S.remind2 ? ' và ' + plus45(S.remind) : ''); }
+  function icsLink(cls, label) {
     if (PREVIEW) return h('p', { style: 'margin:0;font-weight:600' }, 'Mở ứng dụng Đồng hồ, đặt báo thức lặp lại mỗi ngày lúc ' + S.remind + '.');
-    return h('a', { class: cls || 'btn quiet', href: 'nhac-' + S.remind.replace(':', '') + '.ics' }, 'Thêm lịch nhắc ' + S.remind + ' mỗi tối vào điện thoại');
+    return h('a', { class: cls || 'btn quiet', href: icsHref(), onclick: function () { this.href = icsHref(); S.remindSet = true; save(); carry(); setTimeout(render, 800); } }, label || 'Thêm lịch nhắc vào điện thoại');
+  }
+  function remindSeg() {
+    return seg([[false, 'Nhắc 1 lần'], [true, 'Nhắc 2 lần']], S.remind2, function (v) { S.remind2 = v; save(); carry(); var hn = document.getElementById('r2hint'); if (hn) hn.textContent = remindHint(); });
+  }
+  function remindHint() { return S.remind2 ? 'Điện thoại báo lúc ' + S.remind + ', rồi nhắc lại lúc ' + plus45(S.remind) + '.' : 'Điện thoại báo một lần lúc ' + S.remind + '.'; }
+  // mang cài đặt từ Safari sang biểu tượng trên màn hình chính (iPhone dùng địa chỉ trang hiện tại)
+  function carry() {
+    if (STANDALONE || PREVIEW) return;
+    try {
+      var q = 's=' + encodeURIComponent(JSON.stringify({ a: S.addr, n: S.name, r: S.remind, r2: S.remind2, rs: S.remindSet }));
+      history.replaceState(null, '', location.pathname + '?' + q);
+    } catch (e) { }
+  }
+  function takeCarry() {
+    var m = /[?&]s=([^&#]+)/.exec(location.search);
+    if (!m) return false;
+    try {
+      var o = JSON.parse(decodeURIComponent(m[1]));
+      if (!S.start) {
+        if (ME[o.a]) S.addr = o.a;
+        if (typeof o.n === 'string') S.name = o.n.slice(0, 30);
+        if (TIMES.indexOf(o.r) >= 0) S.remind = o.r;
+        S.remind2 = !!o.r2; S.remindSet = !!o.rs;
+        if (STANDALONE) { S.start = today(); save(); return true; }
+        save();
+      }
+    } catch (e) { }
+    return false;
+  }
+
+  // ---------- cài đặt trên iPhone (Safari) ----------
+  var SHARE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 00-1 1v8a1 1 0 001 1h14a1 1 0 001-1v-8a1 1 0 00-1-1h-1"/></svg>';
+  function needSetup() { return IOS && !STANDALONE && !PREVIEW && !S.skipInstall; }
+  function renderSetup() {
+    app.innerHTML = ''; tabs.hidden = true;
+    carry();
+    var nameIn = h('input', { type: 'text', id: 'f-name', placeholder: 'Ví dụ: Lan', autocomplete: 'given-name', value: S.name, onchange: function () { S.name = this.value.trim(); save(); carry(); } });
+    var tsel = timeSelect(); tsel.addEventListener('change', function () { carry(); var hn = document.getElementById('r2hint'); if (hn) hn.textContent = remindHint(); });
+    var done1 = S.remindSet;
+    app.appendChild(h('div', { class: 'welcome' },
+      h('div', { class: 'brand', style: 'margin-bottom:20px' }, h('i'), 'Tiếng Anh mỗi tối'),
+      h('h1', null, 'Cài đặt một lần, khoảng 1 phút'),
+      h('p', { class: 'lead' }, 'Xong hai bước này, tối nào điện thoại cũng tự nhắc giờ học, và web nằm ngay trên màn hình chính như một ứng dụng.'),
+      h('section', { class: 'step' + (done1 ? ' ok' : '') },
+        h('div', { class: 'step-h' }, h('span', { class: 'step-n' }, done1 ? '✓' : '1'), h('h2', null, 'Bật nhắc học mỗi tối')),
+        h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Web nên xưng hô thế nào?'),
+          seg([['mẹ', 'Gọi là mẹ'], ['chị', 'Gọi là chị'], ['cô', 'Gọi là cô']], S.addr, function (v) { S.addr = v; save(); carry(); })),
+        h('div', { class: 'field' }, h('label', { for: 'f-name' }, 'Tên gọi (không bắt buộc)'), nameIn),
+        h('div', { class: 'field' }, h('label', { for: 'f-time' }, 'Giờ học mỗi tối'), tsel),
+        h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Số lần nhắc'), remindSeg(), h('p', { class: 'hint', id: 'r2hint' }, remindHint())),
+        icsLink(done1 ? 'btn ghost' : 'btn', done1 ? 'Thêm lại lịch nhắc' : 'Thêm lịch nhắc vào điện thoại'),
+        h('p', { class: 'hint', style: 'margin-top:10px' }, 'Điện thoại sẽ mở một sự kiện lịch. Bấm «Thêm vào Lịch» (Add to Calendar) là xong.')),
+      h('section', { class: 'step' },
+        h('div', { class: 'step-h' }, h('span', { class: 'step-n' }, '2'), h('h2', null, 'Đưa web ra màn hình chính')),
+        h('ol', { class: 'howto' },
+          h('li', { html: 'Bấm nút <b>Chia sẻ</b> ' + SHARE_SVG + ' ở thanh dưới của Safari. Nếu không thấy, bấm nút <b>···</b> trước rồi chọn <b>Chia sẻ</b>.' }),
+          h('li', { html: 'Kéo xuống, chọn <b>Thêm vào MH chính</b> (Add to Home Screen).' }),
+          h('li', { html: 'Bấm <b>Thêm</b> ở góc trên bên phải.' })),
+        h('div', { class: 'appicon' }, h('img', { src: 'icon-180.png', alt: '', width: 60, height: 60 }), h('p', null, 'Từ giờ mở web bằng biểu tượng con dấu đỏ này. Tiến độ học được giữ ở đó.'))),
+      h('div', { style: 'text-align:center;margin-top:6px' }, h('button', { class: 'link', onclick: function () { S.name = nameIn.value.trim(); S.skipInstall = true; save(); render(); } }, 'Bỏ qua, học luôn trên Safari'))));
   }
 
   // ---------- chào mừng ----------
@@ -394,8 +460,14 @@
       h('div', { class: 'fact' }, h('b', null, st), h('span', null, 'ngày liên tiếp')),
       h('div', { class: 'fact' }, h('b', null, doneCount() + '/' + TOTAL), h('span', null, 'buổi đã đóng dấu'))));
     if (doneToday) app.appendChild(h('div', { class: 'block' }, h('button', { class: 'btn quiet', onclick: shareProgress }, S.addr === 'mẹ' ? 'Khoe với con hôm nay đã học' : 'Chia sẻ kết quả hôm nay')));
-    app.appendChild(h('div', { class: 'note' },
-      h('p', null, T('Để không quên, {you} đặt lịch nhắc lặp lại mỗi tối. Đến giờ điện thoại sẽ báo.')), icsLink('btn quiet')));
+    if (IOS && !STANDALONE && !PREVIEW) app.appendChild(h('div', { class: 'note' },
+      h('p', null, T('Mẹo: đưa web ra màn hình chính để mở một chạm và không bị mất tiến độ.')),
+      h('button', { class: 'btn quiet', onclick: function () { S.skipInstall = false; save(); openInstall(); } }, 'Xem cách làm')));
+    if (!S.remindSet) app.appendChild(h('div', { class: 'note warn' },
+      h('p', null, T('{You} chưa bật nhắc học. Đến giờ điện thoại sẽ báo, đỡ phải nhớ.')),
+      h('div', { class: 'field', style: 'margin-bottom:12px' }, remindSeg(), h('p', { class: 'hint', id: 'r2hint' }, remindHint())),
+      icsLink('btn')));
+    else app.appendChild(h('p', { class: 'remind-line' }, 'Nhắc học mỗi tối lúc ' + remindText() + '.'));
   }
   function shareText() {
     var n = doneCount(), st = streak(), who = S.addr === 'mẹ' ? 'Mẹ' : 'Mình', last = 0;
@@ -409,6 +481,17 @@
     if (navigator.share) { navigator.share({ text: text }).catch(function () { }); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Đã sao chép. Dán vào Zalo để gửi.'); }, function () { toast(text); });
     else toast(text);
+  }
+
+  function openInstall() {
+    openSheet(h('div', null, h('h2', null, 'Đưa web ra màn hình chính'),
+      h('ol', { class: 'howto' },
+        h('li', { html: 'Bấm nút <b>Chia sẻ</b> ' + SHARE_SVG + ' ở thanh dưới của Safari. Nếu không thấy, bấm nút <b>···</b> trước rồi chọn <b>Chia sẻ</b>.' }),
+        h('li', { html: 'Kéo xuống, chọn <b>Thêm vào MH chính</b> (Add to Home Screen).' }),
+        h('li', { html: 'Bấm <b>Thêm</b> ở góc trên bên phải.' })),
+      h('p', { class: 'sub' }, 'Biểu tượng trên màn hình chính là một bản riêng: lần đầu mở sẽ bắt đầu lại từ buổi 1. Nếu đã học vài buổi ở đây, vào Cài đặt > Lấy link sao lưu rồi mở link đó trong biểu tượng mới.'),
+      h('button', { class: 'btn', onclick: closeSheet }, 'Đã hiểu')));
+    carry();
   }
 
   // ---------- Lộ trình ----------
@@ -519,12 +602,14 @@
         h('p', { class: 'hint' }, 'Nhẹ nhàng: thấy nghĩa tiếng Việt và lời thoại bất cứ lúc nào. Thử thách: phải nghe và trả lời trước rồi mới được xem.')),
       h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Tốc độ giọng đọc'),
         seg([[0.85, 'Chậm'], [1, 'Bình thường']], S.speed, function (v) { S.speed = v; save(); })),
-      h('div', { class: 'field' }, h('label', { for: 'f-time' }, 'Giờ nhắc học mỗi tối'), timeSelect(),
-        h('p', { class: 'hint' }, 'Đổi giờ xong thì bấm nút dưới để thêm lịch nhắc mới (nhớ xoá lịch cũ trong ứng dụng Lịch).'),
-        PREVIEW ? null : h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn quiet', onclick: function () { location.href = 'nhac-' + S.remind.replace(':', '') + '.ics'; } }, 'Thêm lịch nhắc vào điện thoại'))),
+      h('div', { class: 'field' }, h('label', { for: 'f-time' }, 'Nhắc học mỗi tối'), timeSelect(),
+        h('div', { style: 'margin-top:10px' }, remindSeg()), h('p', { class: 'hint', id: 'r2hint' }, remindHint()),
+        h('p', { class: 'hint' }, S.remindSet ? 'Đổi giờ hoặc số lần nhắc thì bấm nút dưới để thêm lịch mới, rồi xoá sự kiện «Đến giờ học tiếng Anh» cũ trong ứng dụng Lịch.' : 'Chưa bật nhắc học. Bấm nút dưới để thêm vào ứng dụng Lịch.'),
+        PREVIEW ? null : h('div', { style: 'margin-top:10px' }, icsLink('btn quiet', 'Thêm lịch nhắc vào điện thoại'))),
       h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Xưng hô'),
         seg([['mẹ', 'Mẹ'], ['chị', 'Chị'], ['cô', 'Cô']], S.addr, function (v) { S.addr = v; save(); })),
       h('div', { class: 'field' }, h('label', { for: 's-name' }, 'Tên gọi'), nameIn),
+      IOS && !STANDALONE && !PREVIEW ? h('div', { class: 'field' }, h('button', { class: 'btn quiet', onclick: function () { closeSheet(); openInstall(); } }, 'Cách đưa web ra màn hình chính')) : null,
       IOS && SR ? h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Phần Nói trên iPhone'),
         seg([[false, 'Ghi âm, nghe lại'], [true, 'Chấm điểm phát âm']], S.iosScore, function (v) { S.iosScore = v; save(); }),
         h('p', { class: 'hint' }, 'iPhone chỉ làm được một trong hai việc mỗi lần nói. Trên máy tính thì có cả hai.')) : null,
@@ -830,6 +915,8 @@
 
   // ---------- khởi động ----------
   load();
+  var carried = takeCarry();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   function tryImport() {
     var m = /^#p=(.+)$/.exec(location.hash);
     if (!m) return false;
@@ -849,5 +936,6 @@
   window.addEventListener('hashchange', function () { var hv = location.hash.slice(1); if (!P && TABS.some(function (t) { return t[0] === hv; }) && hv !== view) { view = hv; render(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { stopAudio(); stopRec(); } else if (!P && S.start) render(); });
   render();
+  if (carried) setTimeout(function () { toast(T('Chào {you}! Từ giờ học ở đây nhé.')); }, 400);
   window.__app = { S: function () { return S; }, scoreSay: scoreSay };
 })();

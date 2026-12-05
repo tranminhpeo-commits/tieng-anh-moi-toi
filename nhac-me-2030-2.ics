@@ -1,0 +1,38 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Tieng Anh moi toi//VI
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VTIMEZONE
+TZID:Asia/Ho_Chi_Minh
+BEGIN:STANDARD
+DTSTART:19700101T000000
+TZOFFSETFROM:+0700
+TZOFFSETTO:+0700
+TZNAME:+07
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:tieng-anh-moi-toi-me-2030-2@tranminhpeo-commits.github.io
+DTSTAMP:20261205T000000Z
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261205T203000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261205T205000
+RRULE:FREQ=DAILY
+SUMMARY:Đến giờ học tiếng Anh rồi mẹ ơi
+DESCRIPTION:15 phút thôi mẹ nhé. Mở biểu tượng con dấu đ
+ ỏ «Tiếng Anh» trên màn hình chính\, học xong một bài là 
+ được đóng thêm một con dấu.\nhttps://tranminhpeo-commits.githu
+ b.io/tieng-anh-moi-toi/
+URL:https://tranminhpeo-commits.github.io/tieng-anh-moi-toi/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Đến giờ học tiếng Anh rồi mẹ ơi
+TRIGGER:PT0M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Mẹ học chưa? Còn kịp 15 phút tối nay đấy
+TRIGGER:PT45M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
