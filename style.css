@@ -425,3 +425,9 @@ a.btn{box-sizing:border-box}
 .ud-ic{width:36px;height:36px;border-radius:50%;background:var(--seal);color:#fff;display:grid;place-items:center;flex:none}
 .ud-ic .gi{width:20px;height:20px}
 .ud-more{font-size:15px;color:var(--green-d);text-decoration:underline;text-underline-offset:3px;flex:none}
+
+.qq.en{font-family:var(--doc);font-size:19.5px;line-height:1.4}
+.q-vi{display:block;font-family:var(--ui);font-size:15px;font-weight:400;color:var(--mute);margin-top:3px}
+.opt .o-vi{display:block;font-family:var(--ui);font-size:15px;font-weight:400;color:var(--mute);margin-top:3px}
+.opt.right .o-vi,.opt.wrong .o-vi{color:var(--ink);opacity:.75}
+.o-vi[hidden],.q-vi[hidden]{display:none!important}

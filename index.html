@@ -16,13 +16,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app"></div>
 <nav id="tabs" hidden></nav>
 <div id="modal" hidden></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script>
+/* Luôn tải bản mới nhất: hỏi version.json (không lấy từ bộ nhớ đệm) rồi nạp file kèm số phiên bản */
+(function () {
+  var d = document, K = 'tieng-anh-moi-toi-ver', last = null, started = false;
+  try { last = localStorage.getItem(K); } catch (e) { }
+  function load(v) {
+    if (started) return; started = true; window.APP_V = v;
+    try { localStorage.setItem(K, v); } catch (e) { }
+    var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'style.css?v=' + v; d.head.appendChild(l);
+    var s1 = d.createElement('script'); s1.src = 'data.js?v=' + v;
+    s1.onload = function () { var s2 = d.createElement('script'); s2.src = 'app.js?v=' + v; d.body.appendChild(s2); };
+    d.body.appendChild(s1);
+  }
+  try {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (j) { load((j && j.v) || last || 'x'); }, function () { load(last || 'x'); });
+  } catch (e) { load(last || 'x'); }
+  setTimeout(function () { load(last || 'x'); }, 5000);
+})();
+</script>
 </body>
 </html>

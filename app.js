@@ -963,10 +963,17 @@
     document.body.style.overflow = 'hidden';
     showScreen();
   }
+  function checkUpdate() {
+    if (P || PREVIEW || !window.APP_V || !window.fetch) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.v && j.v !== window.APP_V && !P) location.reload();
+    }).catch(function () { });
+  }
   function closeLesson() {
     stopAudio(); abortRec();
     if (lessonEl) lessonEl.remove();
     lessonEl = null; P = null; document.body.style.overflow = '';
+    setTimeout(checkUpdate, 1500);
     render();
   }
   function setNext(ok, label) { if (!footBtn) return; footBtn.disabled = !ok; if (label) footBtn.textContent = label; }
@@ -1027,12 +1034,17 @@
     setNext(true, 'Tiếp tục');
   }
   function mcqBlock(q, opts, ans, o, onAnswer) {
-    var wrap = h('div', { class: 'qa' }), list = h('div', { class: 'opts' }), fb = h('div');
-    if (q) wrap.appendChild(h('p', { class: 'qq' }, q));
-    opts.forEach(function (text) {
-      var b = h('button', { class: 'opt' + (o && o.en ? ' en' : ''), onclick: function () {
+    var wrap = h('div', { class: 'qa' }), list = h('div', { class: 'opts' }), fb = h('div'), qvi = null;
+    if (Array.isArray(q)) {
+      qvi = h('span', { class: 'q-vi', hidden: S.level === 2 }, '(' + q[1] + ')');
+      wrap.appendChild(h('p', { class: 'qq en' }, q[0], qvi));
+    } else if (q) wrap.appendChild(h('p', { class: 'qq' }, q));
+    opts.forEach(function (x) {
+      var text = Array.isArray(x) ? x[0] : x;
+      var b = h('button', { class: 'opt' + (o && o.en ? ' en' : ''), 'data-k': text, onclick: function () {
         var right = text === ans;
-        Array.prototype.forEach.call(list.children, function (c) { c.disabled = true; if (c.textContent === ans) c.classList.add('right'); });
+        if (qvi) qvi.hidden = false;
+        Array.prototype.forEach.call(list.children, function (c) { c.disabled = true; if (c.getAttribute('data-k') === ans) c.classList.add('right'); var v = c.querySelector('.o-vi'); if (v) v.hidden = false; });
         if (!right) b.classList.add('wrong');
         scored(right, b);
         if (o && o.quiet) return onAnswer(right);
@@ -1040,7 +1052,7 @@
         fb.textContent = right ? pick(YES, 1)[0] : 'Chưa đúng, đáp án là câu tô xanh. Gặp lại vài lần là nhớ thôi.';
         if (o && o.reveal) { fb.appendChild(document.createTextNode(' ')); fb.appendChild(h('b', null, o.reveal)); }
         onAnswer(right);
-      } }, text);
+      } }, text, Array.isArray(x) ? h('span', { class: 'o-vi', hidden: true }, x[1]) : null);
       list.appendChild(b);
     });
     wrap.appendChild(list); wrap.appendChild(fb);
@@ -1177,22 +1189,26 @@
   }
   // -- đọc
   function scrRead(s) {
-    var L = s.L, R = L.read, answered = 0;
+    var L = s.L, R = L.read, answered = 0, QS = R.qe || R.q;
     var vi = h('p', { class: 'vi', hidden: true }, R.vi);
     var spk = h('button', { class: 'chip', onclick: function () { if (spk.classList.contains('playing')) return stopAudio(); playOne(spk, L.id + '_r', R.en); } }, 'Nghe đọc đoạn này');
     var tr = h('button', { class: 'chip', onclick: function () {
-      if (S.level === 2 && answered < R.q.length) return toast('Trả lời xong 2 câu hỏi rồi xem bản dịch nhé.');
+      if (S.level === 2 && answered < QS.length) return toast('Trả lời xong 2 câu hỏi rồi xem bản dịch nhé.');
       vi.hidden = !vi.hidden; tr.textContent = vi.hidden ? 'Xem bản dịch' : 'Ẩn bản dịch';
     } }, 'Xem bản dịch');
     bodyEl.appendChild(h('p', { class: 'kicker' }, 'Đọc thầm một lượt. Chỗ nào khó thì xem bản dịch, không sao cả.'));
     bodyEl.appendChild(h('div', { class: 'doc' }, h('h4', null, R.title), h('p', null, R.en), vi));
     bodyEl.appendChild(h('div', { class: 'tools' }, spk, tr));
-    R.q.forEach(function (q, qi) {
-      bodyEl.appendChild(mcqBlock((qi + 1) + '. ' + q[0], shuffle(q[1]), q[1][0], { en: /^[A-Za-z]/.test(q[1][0]) && /^(The|I|We|It|They|A) /.test(q[1][0]) }, function (right) {
-        P.sc.r[1]++; if (right) P.sc.r[0]++;
-        if (++answered === R.q.length) setNext(true);
-      }));
+    if (R.qe) bodyEl.appendChild(h('p', { class: 'kicker', style: 'margin-top:20px' }, 'Trả lời bằng tiếng Anh. Chọn xong sẽ hiện nghĩa tiếng Việt.'));
+    QS.forEach(function (q, qi) {
+      var block = R.qe ? mcqBlock([(qi + 1) + '. ' + q[0], q[1]], shuffle(q[2]), q[2][0][0], { en: true }, done)
+        : mcqBlock((qi + 1) + '. ' + q[0], shuffle(q[1]), q[1][0], {}, done);
+      bodyEl.appendChild(block);
     });
+    function done(right) {
+      P.sc.r[1]++; if (right) P.sc.r[0]++;
+      if (++answered === QS.length) setNext(true);
+    }
     setNext(false, 'Hoàn thành buổi học');
   }
   // -- kết thúc
@@ -1297,7 +1313,7 @@
   }
   if (!tryImport()) { var hv = location.hash.slice(1); if (TABS.some(function (t) { return t[0] === hv; })) view = hv; }
   window.addEventListener('hashchange', function () { var hv = location.hash.slice(1); if (!P && TABS.some(function (t) { return t[0] === hv; }) && hv !== view) { view = hv; render(); } });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { stopAudio(); stopRec(); } else if (!P && S.start) { applyFreezes(); render(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { stopAudio(); stopRec(); } else if (!P && S.start) { applyFreezes(); render(); checkUpdate(); } });
   render();
   if (carried) setTimeout(function () { toast(T('Chào {you}! Từ giờ học ở đây nhé.')); }, 400);
   window.__app = { S: function () { return S; }, P: function () { return P; }, scoreSay: scoreSay, render: function () { render(); } };
