@@ -3,8 +3,8 @@
  "short_name": "Tiếng Anh",
  "description": "Mỗi tối 15 phút tiếng Anh pháp chế và ngân hàng",
  "display": "standalone",
- "background_color": "#EEF3EE",
- "theme_color": "#EEF3EE",
+ "background_color": "#F4F1FB",
+ "theme_color": "#F4F1FB",
  "lang": "vi",
  "icons": [
   {

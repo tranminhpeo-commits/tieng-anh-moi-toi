@@ -134,7 +134,7 @@
     } else if (mood === 'sleep') {
       eyes = '<path d="M35.5 56q4.5 4 9 0M55.5 56q4.5 4 9 0" stroke="#3A1110" stroke-width="3" fill="none" stroke-linecap="round"/>';
       mouth = '<ellipse cx="50" cy="69" rx="3.5" ry="4" fill="#3A1110"/>';
-      front = '<text x="74" y="30" font-size="16" font-weight="700" fill="#566D65" font-family="sans-serif">z</text><text x="85" y="19" font-size="11" font-weight="700" fill="#566D65" font-family="sans-serif">z</text>';
+      front = '<text x="74" y="30" font-size="16" font-weight="700" fill="#6A6283" font-family="sans-serif">z</text><text x="85" y="19" font-size="11" font-weight="700" fill="#6A6283" font-family="sans-serif">z</text>';
     }
     return h('span', { class: 'mascot m-' + (mood || 'happy'), style: 'width:' + size + 'px;height:' + size + 'px', 'aria-hidden': 'true', html:
       '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '">' + back +
@@ -219,14 +219,14 @@
     ['xp100', '100 XP', 'Tích được 100 XP', 'bolt', '#C48A12', function () { return [S.xp, 100]; }],
     ['xp500', '500 XP', 'Tích được 500 XP', 'bolt', '#C48A12', function () { return [S.xp, 500]; }],
     ['xp1000', '1000 XP', 'Tích được 1000 XP', 'bolt', '#C48A12', function () { return [S.xp, 1000]; }],
-    ['perfect3', 'Không sai câu nào', '3 bài không sai câu nào', 'star', '#2F5D8A', function () { return [S.perfect, 3]; }],
-    ['voice', 'Giọng nói rõ ràng', '10 câu nói khớp từ 80%', 'mic', '#2F5D8A', function () { return [S.speak80, 10]; }],
-    ['w1', 'Xong tuần 1', COURSE[0].week, 'trophy', '#2C6B57', function () { return [S.done[7] ? 1 : 0, 1]; }],
-    ['w2', 'Xong tuần 2', COURSE[1].week, 'trophy', '#2C6B57', function () { return [S.done[14] ? 1 : 0, 1]; }],
-    ['w3', 'Xong tuần 3', COURSE[2].week, 'trophy', '#2C6B57', function () { return [S.done[21] ? 1 : 0, 1]; }],
-    ['w4', 'Xong tuần 4', COURSE[3].week, 'trophy', '#2C6B57', function () { return [S.done[28] ? 1 : 0, 1]; }],
-    ['words60', '60 từ chuyên ngành', 'Học xong 60 từ', 'book', '#6A4C93', function () { return [wordsLearned(), 60]; }],
-    ['words120', 'Trọn 120 từ', 'Học xong cả 120 từ', 'book', '#6A4C93', function () { return [wordsLearned(), 120]; }]
+    ['perfect3', 'Không sai câu nào', '3 bài không sai câu nào', 'star', '#5677C9', function () { return [S.perfect, 3]; }],
+    ['voice', 'Giọng nói rõ ràng', '10 câu nói khớp từ 80%', 'mic', '#5677C9', function () { return [S.speak80, 10]; }],
+    ['w1', 'Xong tuần 1', COURSE[0].week, 'trophy', '#7A5FC8', function () { return [S.done[7] ? 1 : 0, 1]; }],
+    ['w2', 'Xong tuần 2', COURSE[1].week, 'trophy', '#7A5FC8', function () { return [S.done[14] ? 1 : 0, 1]; }],
+    ['w3', 'Xong tuần 3', COURSE[2].week, 'trophy', '#7A5FC8', function () { return [S.done[21] ? 1 : 0, 1]; }],
+    ['w4', 'Xong tuần 4', COURSE[3].week, 'trophy', '#7A5FC8', function () { return [S.done[28] ? 1 : 0, 1]; }],
+    ['words60', '60 từ chuyên ngành', 'Học xong 60 từ', 'book', '#A8579A', function () { return [wordsLearned(), 60]; }],
+    ['words120', 'Trọn 120 từ', 'Học xong cả 120 từ', 'book', '#A8579A', function () { return [wordsLearned(), 120]; }]
   ];
   function newBadges() {
     var out = [];
@@ -250,7 +250,7 @@
     setTimeout(function () { f.remove(); }, 1100);
   }
   function confetti(host) {
-    var box = h('div', { class: 'confetti', 'aria-hidden': 'true' }), cols = ['#C4302B', '#D9A521', '#2C6B57', '#3B9BD9', '#E5741F'];
+    var box = h('div', { class: 'confetti', 'aria-hidden': 'true' }), cols = ['#C4302B', '#D9A521', '#7A5FC8', '#3B9BD9', '#E5741F'];
     for (var i = 0; i < 36; i++) {
       var c = h('i');
       c.style.left = (Math.random() * 100) + '%'; c.style.background = cols[i % cols.length];
@@ -608,7 +608,7 @@
         : (LG ? [['14 câu', 'Từ vựng'], ['5 câu', 'Nghe'], ['5 câu', 'Đọc'], ['15 phút', 'Thời gian']] : [['6 câu', 'Từ vựng'], ['3 câu', 'Nghe'], ['3 câu', 'Đọc'], ['7 phút', 'Thời gian']]);
     return h('div', { class: 'parts' }, p.map(function (x) { return h('div', null, h('b', null, x[0]), x[1]); }));
   }
-  var UNIT = [['#2C6B57', '#1C4D3E'], ['#2F5D8A', '#1F4266'], ['#6A4C93', '#4C3470'], ['#A8661A', '#7C4A10']];
+  var UNIT = [['#7A5FC8', '#5D45A8'], ['#5677C9', '#3E5BA6'], ['#A8579A', '#86407A'], ['#3E8F88', '#2B6E68']];
   var ZIG = [0, 46, 72, 46, 0, -46, -72, -46];
   function renderHome() {
     var c = coach(), nd = nextDay(), doneToday = !!S.days[today()], xpT = todayXP();
@@ -768,7 +768,7 @@
   // ---------- Nhiệm vụ ----------
   function ring(pct, size, color) {
     var r = (size - 10) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.min(1, pct));
-    return h('span', { class: 'ring', html: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#DDE9E2" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' });
+    return h('span', { class: 'ring', html: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#ECE6F8" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' });
   }
   function renderQuests() {
     var xpT = todayXP(), qs = todayQuests(), now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), left = Math.max(0, mid - now);
