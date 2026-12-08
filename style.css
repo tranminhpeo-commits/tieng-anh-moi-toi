@@ -431,3 +431,8 @@ a.btn{box-sizing:border-box}
 .opt .o-vi{display:block;font-family:var(--ui);font-size:15px;font-weight:400;color:var(--mute);margin-top:3px}
 .opt.right .o-vi,.opt.wrong .o-vi{color:var(--ink);opacity:.75}
 .o-vi[hidden],.q-vi[hidden]{display:none!important}
+
+.role-in{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 6px;padding:14px 14px 14px 16px}
+.role-in .who{font-size:13.5px;color:var(--mute);font-weight:600}
+.role-in .t{font-family:var(--doc);font-size:19px;line-height:1.45}
+.role-in .v{font-size:15px;color:var(--mute);margin-top:2px}
