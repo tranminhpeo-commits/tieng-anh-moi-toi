@@ -285,6 +285,15 @@
     }).catch(function () { });
     return packWait[L];
   }
+  function isAdv(id) { return /_[ay]\d+$/.test(id); }
+  var advWait = null;
+  function loadAdv() {
+    if (PREVIEW || !window.AUDIO_ADV) return Promise.resolve();
+    if (!advWait) advWait = fetch('audio-adv.bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
+      Object.keys(window.AUDIO_ADV).forEach(function (k) { var x = window.AUDIO_ADV[k]; PACK[k] = URL.createObjectURL(new Blob([ab.slice(x[0], x[0] + x[1])], { type: 'audio/mpeg' })); });
+    }).catch(function () { advWait = null; });
+    return advWait;
+  }
   var unlocked = false;
   function unlockAudio() {
     if (unlocked) return; unlocked = true;
@@ -327,7 +336,7 @@
       }
       if (!PREVIEW && !BINS) start('audio/' + id + '.mp3');
       else if (PACK[id]) start(PACK[id]);
-      else loadPack(id.split('_')[0]).then(function () { if (PACK[id]) start(PACK[id]); else if (my === tok) speakFallback(text, fin); else fin(); });
+      else (isAdv(id) ? loadAdv() : loadPack(id.split('_')[0])).then(function () { if (PACK[id]) start(PACK[id]); else if (my === tok) speakFallback(text, fin); else fin(); });
     });
   }
   function playOne(btn, id, text) {
@@ -603,9 +612,9 @@
   // ---------- trang Học: bản đồ bài học ----------
   function partsRow(info) {
     var LG = S.long !== false;
-    var p = info.type === 'lesson' ? (LG ? [['19 câu', 'Từ vựng'], ['6 câu', 'Nghe'], ['7 câu', 'Nói'], ['3 câu', 'Đọc']] : [['6 từ', 'Từ vựng'], ['1 hội thoại', 'Nghe'], ['4 câu', 'Nói'], ['1 đoạn', 'Đọc']])
-      : info.type === 'review' ? (LG ? [['18 câu', 'Từ vựng'], ['2 hội thoại', 'Nghe'], ['7 câu', 'Nói'], ['25 phút', 'Thời gian']] : [['10 câu', 'Từ vựng'], ['1 hội thoại', 'Nghe'], ['4 câu', 'Nói'], ['10 phút', 'Thời gian']])
-        : (LG ? [['14 câu', 'Từ vựng'], ['5 câu', 'Nghe'], ['5 câu', 'Đọc'], ['15 phút', 'Thời gian']] : [['6 câu', 'Từ vựng'], ['3 câu', 'Nghe'], ['3 câu', 'Đọc'], ['7 phút', 'Thời gian']]);
+    var p = info.type === 'lesson' ? (LG ? [['25 câu', 'Từ vựng'], ['10 câu', 'Nghe'], ['10 câu', 'Nói'], ['4 câu', 'Đọc']] : [['6 từ', 'Từ vựng'], ['1 hội thoại', 'Nghe'], ['4 câu', 'Nói'], ['1 đoạn', 'Đọc']])
+      : info.type === 'review' ? (LG ? [['23 câu', 'Từ vựng'], ['2 hội thoại', 'Nghe'], ['7 câu', 'Nói'], ['30 phút', 'Thời gian']] : [['10 câu', 'Từ vựng'], ['1 hội thoại', 'Nghe'], ['4 câu', 'Nói'], ['10 phút', 'Thời gian']])
+        : (LG ? [['18 câu', 'Từ vựng'], ['5 câu', 'Nghe'], ['5 câu', 'Đọc'], ['20 phút', 'Thời gian']] : [['6 câu', 'Từ vựng'], ['3 câu', 'Nghe'], ['3 câu', 'Đọc'], ['7 phút', 'Thời gian']]);
     return h('div', { class: 'parts' }, p.map(function (x) { return h('div', null, h('b', null, x[0]), x[1]); }));
   }
   var UNIT = [['#7A5FC8', '#5D45A8'], ['#5677C9', '#3E5BA6'], ['#A8579A', '#86407A'], ['#3E8F88', '#2B6E68']];
@@ -670,7 +679,7 @@
   var scrolled = false, openWeeks = {};
   function openNode(d) {
     var info = dayInfo(d), rec = S.done[d], col = UNIT[info.w], resume = S.cur && S.cur.d === d && S.cur.i > 0 && !!S.cur.n;
-    var L2 = S.long !== false, est = info.type === 'lesson' ? (L2 ? 70 : 30) : info.type === 'review' ? (L2 ? 60 : 35) : (L2 ? 50 : 25);
+    var L2 = S.long !== false, est = info.type === 'lesson' ? (L2 ? 120 : 30) : info.type === 'review' ? (L2 ? 80 : 35) : (L2 ? 65 : 25);
     openSheet(h('div', { class: 'node-sheet' },
       h('div', { class: 'ns-band', style: 'background:' + col[0] }, h('span', null, 'Buổi ' + d + ' trên ' + TOTAL + ', tuần ' + (info.w + 1)), h('b', null, info.title), h('i', null, info.en)),
       h('p', { class: 'goal' }, info.goal), partsRow(info),
@@ -779,7 +788,7 @@
     gr.appendChild(h('span', { class: 'ring-in' }, gi('bolt', 'gold')));
     app.appendChild(h('div', { class: 'panel goalcard' }, gr,
       h('div', null, h('b', null, xpT >= S.goal ? 'Đã đạt mục tiêu ngày!' : 'Mục tiêu ngày: ' + S.goal + ' XP'),
-        h('p', null, xpT >= S.goal ? T('{You} giỏi quá. Học thêm vẫn được cộng XP.') : 'Còn ' + (S.goal - xpT) + ' XP nữa. Một bài đầy đủ được khoảng 70 XP.'),
+        h('p', null, xpT >= S.goal ? T('{You} giỏi quá. Học thêm vẫn được cộng XP.') : 'Còn ' + (S.goal - xpT) + ' XP nữa. Một bài đầy đủ được khoảng 120 XP.'),
         h('button', { class: 'link', style: 'padding-left:0', onclick: openSettings }, 'Đổi mục tiêu'))));
     var box = h('div', { class: 'quests' });
     qs.forEach(function (q) {
@@ -868,7 +877,7 @@
     return location.href.split('#')[0] + '#p=' + data;
   }
   function goalHint() { return S.goal + ' XP mỗi ngày, ' + (S.goal <= 20 ? 'khoảng 10 phút.' : S.goal <= 40 ? 'khoảng 15 đến 20 phút.' : 'khoảng 25 phút, gần trọn một bài đầy đủ.'); }
-  function lenHint() { return S.long !== false ? 'Khoảng 25 phút: thêm điền từ, nghe chọn câu, đóng vai chị Hoa, ôn từ cũ.' : 'Khoảng 12 phút, dành cho tối bận.'; }
+  function lenHint() { return S.long !== false ? 'Khoảng 35 đến 40 phút: thêm từ nâng cao, câu khó rải giữa bài, đọc to, đóng vai chị Hoa, ôn từ cũ.' : 'Khoảng 12 phút, dành cho tối bận.'; }
   function openSettings() {
     var nameIn = h('input', { type: 'text', id: 's-name', value: S.name, placeholder: 'Ví dụ: Lan', onchange: function () { S.name = this.value.trim(); save(); } });
     var box = h('div', null,
@@ -942,6 +951,35 @@
     var a = L.dialog[i - 1], b = L.dialog[i];
     return { t: 'speak', sec: 'Đóng vai', L: L, k: k, of: of, role: true, item: [b[1], b[2]], aid: L.id + '_d' + i, prompt: { who: L.a, en: a[1], vi: a[2], id: L.id + '_d' + (i - 1) } };
   }
+  var ADVP = null;
+  function advPools() {
+    if (!ADVP) { ADVP = { vi: [], en: [] }; COURSE.forEach(function (w) { w.lessons.forEach(function (L) { (L.adv || []).forEach(function (a) { ADVP.vi.push(a[1]); ADVP.en.push(a[0]); }); }); }); }
+    return ADVP;
+  }
+  function advQ(L, i, kind) {
+    var a = L.adv[i], P2 = advPools(), q;
+    if (kind === 'fill') {
+      var re = new RegExp('\\b' + esc(a[0]) + '\\b', 'i');
+      if (re.test(a[2])) {
+        var oth = pick(L.adv.filter(function (x, k) { return k !== i; }).map(function (x) { return x[0]; }).concat(pick(P2.en.filter(function (x) { return x !== a[0]; }), 2)), 2);
+        return { t: 'mcq', sec: 'Từ nâng cao', skill: 'v', hard: true, text: a[2].replace(re, '_____'), q: 'Chọn từ điền vào chỗ trống', opts: shuffle([a[0]].concat(oth)), ans: a[0], en: true, reveal: a[1], after: [L.id + '_y' + i, a[2]] };
+      }
+      kind = 'vi';
+    }
+    if (kind === 'vi') return { t: 'mcq', sec: 'Từ nâng cao', skill: 'v', hard: true, q: 'Từ nào có nghĩa là «' + a[1] + '»?', opts: shuffle([a[0]].concat(pick(P2.en.filter(function (x) { return x !== a[0]; }), 2))), ans: a[0], en: true, after: [L.id + '_a' + i, a[0]] };
+    return { t: 'mcq', sec: 'Từ nâng cao', skill: 'v', hard: true, audio: L.id + '_a' + i, say: a[0], q: 'Nghe và chọn nghĩa đúng', opts: shuffle([a[1]].concat(pick(P2.vi.filter(function (x) { return x !== a[1]; }), 2))), ans: a[1], reveal: a[0] };
+  }
+  function lineMeanQ(L, i) {
+    var d = L.dialog[i], others = pick(L.dialog.filter(function (x, k) { return k !== i; }).map(function (x) { return x[2]; }), 2);
+    return { t: 'mcq', sec: 'Nghe', skill: 'l', audio: L.id + '_d' + i, say: d[1], q: 'Nghe câu này và chọn nghĩa đúng', opts: shuffle([d[2]].concat(others)), ans: d[2], reveal: d[1] };
+  }
+  // chèn các câu khó vào nửa sau, cách đều nhau (không bao giờ ở đầu bài)
+  function sprinkle(sc, hard) {
+    if (!hard.length) return sc;
+    var start = Math.floor(sc.length * 0.35), gap = Math.max(2, Math.floor((sc.length - start) / (hard.length + 1)));
+    hard.forEach(function (q, j) { sc.splice(Math.min(sc.length, start + gap * (j + 1) + j), 0, q); });
+    return sc;
+  }
   function oldWords(curId, n) {
     var pool = [];
     for (var d = 1; d <= TOTAL; d++) { var x = dayInfo(d); if (x.type === 'lesson' && S.done[d] && x.L.id !== curId) x.L.vocab.forEach(function (v, i) { pool.push({ L: x.L, i: i }); }); }
@@ -959,12 +997,21 @@
       shuffle(idx).forEach(function (i) { var f = fillQ(L0, i); if (f && mix.length < 7) mix.push(f); });
       shuffle(mix).forEach(function (q) { sc.push(q); });
       sc.push({ t: 'listen', sec: 'Nghe', L: L0 });
-      pick(L0.dialog.map(function (d, i) { return i; }).filter(function (i) { return L0.dialog[i][1].split(' ').length >= 4; }), 3).forEach(function (i) { sc.push(lineQ(L0, i)); });
-      var rp = rolePairs(L0).slice(0, 3), of = 4 + rp.length;
-      L0.speak.forEach(function (x, i) { sc.push({ t: 'speak', sec: 'Nói', L: L0, i: i, k: i, of: 4 }); });
-      rp.forEach(function (i, j) { sc.push(roleScr(L0, i, 4 + j, rp.length)); });
+      pick(L0.dialog.map(function (d, i) { return i; }).filter(function (i) { return L0.dialog[i][1].split(' ').length >= 4; }), 5).forEach(function (i) { sc.push(lineQ(L0, i)); });
+      pick(L0.dialog.map(function (d, i) { return i; }), 2).forEach(function (i) { sc.push(lineMeanQ(L0, i)); });
+      var A = L0.adv || [], hq = [];
+      if (A.length) {
+        A.forEach(function (a, i) { sc.push({ t: 'word', sec: 'Từ nâng cao', L: L0, i: i, adv: true }); });
+        sc.push(advQ(L0, 0, 'listen'));
+        hq = [advQ(L0, 1, 'listen'), advQ(L0, Math.floor(Math.random() * 3), 'fill'), advQ(L0, 2, 'listen'), advQ(L0, Math.floor(Math.random() * 3), 'vi')];
+      }
+      var rp = rolePairs(L0).slice(0, 3);
+      L0.speak.forEach(function (x, i) { sc.push({ t: 'speak', sec: 'Nói', L: L0, i: i, k: i, of: 4 }); if (i === 1 && hq[0]) sc.push(hq[0]); });
+      pick(idx, 3).forEach(function (i, j) { sc.push({ t: 'speak', sec: 'Đọc to', aloud: true, L: L0, k: 7 + j, n: j + 1, of: 3, item: [L0.vocab[i][2], 'Từ cần nhớ: «' + L0.vocab[i][0] + '» (' + L0.vocab[i][1] + ')'], aid: L0.id + '_x' + i }); });
+      if (hq[1]) sc.push(hq[1]);
+      rp.forEach(function (i, j) { var r = roleScr(L0, i, 4 + j, rp.length); r.n = j + 1; sc.push(r); if (j === 0 && hq[2]) sc.push(hq[2]); });
       sc.push({ t: 'read', sec: 'Đọc', L: L0 });
-      oldWords(L0.id, 4).forEach(function (q) { sc.push(q); });
+      oldWords(L0.id, 6).forEach(function (q, j) { sc.push(q); if (j === 2 && hq[3]) sc.push(hq[3]); });
     } else if (info.type === 'lesson') {
       var L = info.L; pool = L.vocab.map(function (v) { return v[1]; });
       L.vocab.forEach(function (v, i) { sc.push({ t: 'word', sec: 'Từ vựng', L: L, i: i }); });
@@ -1000,12 +1047,18 @@
         });
       }
     }
+    if (info.type !== 'lesson' && S.long !== false) {
+      var wkA = []; COURSE[info.w].lessons.forEach(function (L) { (L.adv || []).forEach(function (a, i) { wkA.push({ L: L, i: i }); }); });
+      var kinds = ['listen', 'vi', 'fill', 'listen', 'vi'];
+      sprinkle(sc, pick(wkA, info.type === 'review' ? 5 : 4).map(function (x, j) { return advQ(x.L, x.i, kinds[j]); }));
+    }
     sc.push({ t: 'finish', sec: 'Xong' });
     return sc;
   }
   function openDay(d) {
     var info = dayInfo(d);
     unlockAudio();
+    loadAdv();
     if (info.L) loadPack(String(info.L.id)); else COURSE[info.w].lessons.forEach(function (L) { loadPack(String(L.id)); });
     P = { d: d, info: info, screens: buildScreens(info), i: 0, sc: { v: [0, 0], l: [0, 0], r: [0, 0], s: [], xp: 0, total: 0, wrong: 0, combo: 0, comboMax: 0, speak80: 0, rec: 0, listenAll: 0, spoke: {}, t0: Date.now() } };
     if (S.cur && S.cur.d === d && S.cur.i > 0 && S.cur.i < P.screens.length - 1 && S.cur.n === P.screens.length) { P.i = S.cur.i; P.sc = S.cur.sc || P.sc; toast('Học tiếp từ chỗ đang dở.'); }
@@ -1077,15 +1130,16 @@
     setTimeout(function () { el.classList.add('out'); }, 1700);
     setTimeout(function () { el.remove(); }, 2100);
   }
-  function setFeedback(right, ans) {
+  function setFeedback(right, ans, hard) {
     var foot = lessonEl && lessonEl.querySelector('.l-foot'); if (!foot) return;
     foot.classList.add(right ? 'good' : 'bad');
     foot.firstChild.insertBefore(h('div', { class: 'fbk' }, mascot(right ? 'cheer' : 'oops', 52),
-      h('div', null, h('b', null, right ? pick(YES, 1)[0] : 'Chưa đúng rồi'), right ? h('span', null, '+2 XP') : h('span', null, 'Đáp án: ' + ans))), footBtn);
+      h('div', null, h('b', null, right ? (hard ? 'Câu khó mà vẫn đúng!' : pick(YES, 1)[0]) : (hard ? 'Câu này khó, sai là bình thường' : 'Chưa đúng rồi')), right ? h('span', null, hard ? '+5 XP' : '+2 XP') : h('span', null, 'Đáp án: ' + ans))), footBtn);
     setNext(true, 'Tiếp tục');
   }
   function mcqBlock(q, opts, ans, o, onAnswer) {
     var wrap = h('div', { class: 'qa' }), list = h('div', { class: 'opts' }), fb = h('div'), qvi = null;
+    if (o && o.hard) wrap.appendChild(h('p', { class: 'hard-tag' }, gi('star'), 'Câu khó, đúng được thêm 3 XP'));
     if (Array.isArray(q)) {
       qvi = h('span', { class: 'q-vi', hidden: S.level === 2 }, '(' + q[1] + ')');
       wrap.appendChild(h('p', { class: 'qq en' }, q[0], qvi));
@@ -1098,6 +1152,7 @@
         Array.prototype.forEach.call(list.children, function (c) { c.disabled = true; if (c.getAttribute('data-k') === ans) c.classList.add('right'); var v = c.querySelector('.o-vi'); if (v) v.hidden = false; });
         if (!right) b.classList.add('wrong');
         scored(right, b);
+        if (o && o.hard && right) setTimeout(function () { addXP(3, b); }, 400);
         if (o && o.quiet) return onAnswer(right);
         fb.className = 'fb' + (right ? '' : ' no');
         fb.textContent = right ? pick(YES, 1)[0] : 'Chưa đúng, đáp án là câu tô xanh. Gặp lại vài lần là nhớ thôi.';
@@ -1112,19 +1167,21 @@
 
   // -- từ vựng
   function scrWord(s) {
-    var v = s.L.vocab[s.i], id = s.L.id;
-    var big = h('button', { class: 'big-spk', 'aria-label': 'Nghe từ ' + v[0], onclick: function () { playOne(big, id + '_v' + s.i, v[0]); } }, icon('spk'));
-    var exBtn = h('button', { class: 'spk', 'aria-label': 'Nghe câu ví dụ', onclick: function () { playOne(exBtn, id + '_x' + s.i, v[2]); } }, icon('spk'));
+    var A = !!s.adv, list = A ? s.L.adv : s.L.vocab, v = list[s.i], id = s.L.id, wa = A ? '_a' : '_v', xa = A ? '_y' : '_x';
+    var big = h('button', { class: 'big-spk', 'aria-label': 'Nghe từ ' + v[0], onclick: function () { playOne(big, id + wa + s.i, v[0]); } }, icon('spk'));
+    var exBtn = h('button', { class: 'spk', 'aria-label': 'Nghe câu ví dụ', onclick: function () { playOne(exBtn, id + xa + s.i, v[2]); } }, icon('spk'));
     var mean = h('div', { class: 'm' }, v[1]);
     var hide = S.level === 2 ? h('button', { class: 'hide', onclick: function () { hide.replaceWith(mean); } }, 'Chạm để xem nghĩa') : mean;
-    bodyEl.appendChild(h('p', { class: 'kicker' }, 'Từ ' + (s.i + 1) + ' trên ' + s.L.vocab.length + '. Nghe, rồi đọc to theo một lần.'));
-    bodyEl.appendChild(h('div', { class: 'wordcard' }, h('div', { class: 'w' }, v[0]), big, hide, h('div', { class: 'ex' }, h('p', null, v[2]), exBtn)));
+    if (A) bodyEl.appendChild(h('p', { class: 'hard-tag' }, gi('star'), 'Từ nâng cao ' + (s.i + 1) + ' trên 3'));
+    bodyEl.appendChild(h('p', { class: 'kicker' }, A ? 'Từ này khó hơn một chút. Nghe kỹ, đọc câu ví dụ, lát nữa sẽ gặp lại.' : 'Từ ' + (s.i + 1) + ' trên ' + list.length + '. Nghe, rồi đọc to theo một lần.'));
+    bodyEl.appendChild(h('div', { class: 'wordcard' + (A ? ' adv' : '') }, h('div', { class: 'w' }, v[0]), big, hide, h('div', { class: 'ex' }, h('p', null, v[2]), exBtn)));
     bodyEl.appendChild(speedChips());
-    setNext(true, s.i === s.L.vocab.length - 1 ? 'Sang phần kiểm tra nhanh' : 'Từ tiếp theo');
-    playOne(big, id + '_v' + s.i, v[0]);
+    setNext(true, s.i === list.length - 1 ? (A ? 'Tiếp tục' : 'Sang phần kiểm tra nhanh') : 'Từ tiếp theo');
+    playOne(big, id + wa + s.i, v[0]);
   }
   // -- câu hỏi lựa chọn
   function scrMcq(s) {
+    if (s.hard) bodyEl.appendChild(h('p', { class: 'hard-tag' }, gi('star'), 'Câu khó, đúng được thêm 3 XP'));
     bodyEl.appendChild(h('h2', { class: 'q-title' }, s.q));
     if (s.audio) {
       var big = h('button', { class: 'big-spk', 'aria-label': 'Nghe lại', onclick: function () { playOne(big, s.audio, s.say); } }, icon('spk'));
@@ -1134,8 +1191,9 @@
     if (s.text) bodyEl.appendChild(h('div', { class: 'doc' }, h('p', null, s.text)));
     bodyEl.appendChild(mcqBlock(null, s.opts, s.ans, { en: s.en, reveal: s.reveal, quiet: true }, function (right) {
       P.sc[s.skill][1]++; if (right) P.sc[s.skill][0]++;
+      if (s.hard && right) setTimeout(function () { addXP(3); }, 400);
       if (s.after) setTimeout(function () { playOne(null, s.after[0], s.after[1]); }, 450);
-      setFeedback(right, s.reveal ? s.ans + ' (' + s.reveal + ')' : s.ans);
+      setFeedback(right, s.reveal ? s.ans + ' (' + s.reveal + ')' : s.ans, s.hard);
     }));
     setNext(false);
   }
@@ -1230,11 +1288,12 @@
     var pr = null;
     if (s.role) {
       var pb = h('button', { class: 'spk', 'aria-label': 'Nghe lại câu của khách', onclick: function () { playOne(pb, s.prompt.id, s.prompt.en); } }, icon('spk'));
-      bodyEl.appendChild(h('p', { class: 'kicker' }, T('Đóng vai chị Hoa, câu ' + (s.k - 3) + ' trên ' + s.of + '. Nghe khách nói, rồi bấm nút đỏ và đáp lại.')));
+      bodyEl.appendChild(h('p', { class: 'kicker' }, T('Đóng vai chị Hoa, câu ' + (s.n || s.k - 3) + ' trên ' + s.of + '. Nghe khách nói, rồi bấm nút đỏ và đáp lại.')));
       pr = pb;
       bodyEl.appendChild(h('div', { class: 'role-in' }, h('div', { class: 'grow' }, h('div', { class: 'who' }, s.prompt.who + ' nói:'), h('div', { class: 't' }, s.prompt.en), S.level === 1 ? h('div', { class: 'v' }, s.prompt.vi) : null), pb));
       bodyEl.appendChild(h('p', { class: 'kicker', style: 'margin:14px 0 8px' }, 'Chị Hoa đáp:'));
-    } else bodyEl.appendChild(h('p', { class: 'kicker' }, 'Câu ' + (s.k + 1) + ' trên ' + s.of + '. Nghe mẫu, bấm nút đỏ rồi nói theo.'));
+    } else if (s.aloud) bodyEl.appendChild(h('p', { class: 'kicker' }, 'Đọc to câu ví dụ, câu ' + s.n + ' trên ' + s.of + '. Nghe mẫu, rồi bấm nút đỏ và đọc lại.'));
+    else bodyEl.appendChild(h('p', { class: 'kicker' }, 'Câu ' + (s.k + 1) + ' trên ' + s.of + '. Nghe mẫu, bấm nút đỏ rồi nói theo.'));
     bodyEl.appendChild(h('div', { class: 'say' }, tEl, h('div', { class: 'v' }, item[1]),
       h('div', { class: 'mic-row' },
         h('div', { class: 'col' }, model, h('span', null, 'Nghe mẫu')),
@@ -1242,13 +1301,14 @@
         h('div', { class: 'col' }, mine, h('span', null, 'Giọng mình')))));
     bodyEl.appendChild(out);
     bodyEl.appendChild(h('div', { style: 'text-align:center;margin-top:10px' }, h('button', { class: 'link', onclick: function () { setNext(true); nextScreen(); } }, 'Lúc này không tiện nói to, bỏ qua câu này')));
-    var last = s.role ? s.k - 4 === s.of - 1 : s.k === s.of - 1;
-    setNext(false, last ? (s.role ? 'Xong phần đóng vai' : 'Xong phần nói') : 'Câu tiếp theo');
+    var last = s.n ? s.n === s.of : s.role ? s.k - 4 === s.of - 1 : s.k === s.of - 1;
+    setNext(false, last ? (s.role ? 'Xong phần đóng vai' : s.aloud ? 'Xong phần đọc to' : 'Xong phần nói') : 'Câu tiếp theo');
     if (s.role) playOne(pr, s.prompt.id, s.prompt.en); else playOne(model, id, en);
   }
   // -- đọc
   function scrRead(s) {
     var L = s.L, R = L.read, answered = 0, QS = R.qe || R.q;
+    if (R.qe && R.qh && S.long !== false) { QS = QS.slice(); QS.splice(2, 0, R.qh); }
     var vi = h('p', { class: 'vi', hidden: true }, R.vi);
     var spk = h('button', { class: 'chip', onclick: function () { if (spk.classList.contains('playing')) return stopAudio(); playOne(spk, L.id + '_r', R.en); } }, 'Nghe đọc đoạn này');
     var tr = h('button', { class: 'chip', onclick: function () {
@@ -1260,7 +1320,7 @@
     bodyEl.appendChild(h('div', { class: 'tools' }, spk, tr));
     if (R.qe) bodyEl.appendChild(h('p', { class: 'kicker', style: 'margin-top:20px' }, 'Trả lời bằng tiếng Anh. Chọn xong sẽ hiện nghĩa tiếng Việt.'));
     QS.forEach(function (q, qi) {
-      var block = R.qe ? mcqBlock([(qi + 1) + '. ' + q[0], q[1]], shuffle(q[2]), q[2][0][0], { en: true }, done)
+      var block = R.qe ? mcqBlock([(qi + 1) + '. ' + q[0], q[1]], shuffle(q[2]), q[2][0][0], { en: true, hard: q === R.qh }, done)
         : mcqBlock((qi + 1) + '. ' + q[0], shuffle(q[1]), q[1][0], {}, done);
       bodyEl.appendChild(block);
     });
